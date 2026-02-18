@@ -1,10 +1,15 @@
 const express = require("express");
 const http = require("http");
+const addMiddleware = require("./middleware/middleware");
 
-module.exports = () => {
+/**
+ * @param {import("../config/config.types").AppConfig} config
+ * @param {import("pino").Logger} logger
+ */
+module.exports = (config, logger) => {
   const expressApp = express();
 
-  //TODO: Define middleware and routes.
+  addMiddleware(expressApp, config, logger);
 
   return http.createServer(expressApp);
 };

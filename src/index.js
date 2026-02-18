@@ -18,7 +18,7 @@ logger.info(config, "config loaded");
 
 function main() {
   try {
-    const server = initApiServer();
+    const server = initApiServer(config, logger);
     initTerminus(server, logger, db, config);
     server.listen(config.web.port, config.web.host, () => {
       logger.info({ host: config.web.host, port: config.web.port }, "http server listening");
