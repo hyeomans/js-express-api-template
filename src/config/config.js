@@ -1,6 +1,41 @@
 const { schema } = require("./config.schema");
 
 /**
+ * @param {string} name
+ * @param {string | undefined} value
+ * @param {number} fallback
+ * @returns {number}
+ */
+function parseIntegerEnv(name, value, fallback) {
+  if (value === undefined || value === "") {
+    return fallback;
+  }
+  const parsed = Number.parseInt(value, 10);
+  if (Number.isNaN(parsed)) {
+    throw new Error(`configuration validation error: ${name} must be a valid number`);
+  }
+  return parsed;
+}
+
+/**
+ * @param {string | undefined} value
+ * @param {boolean} fallback
+ * @returns {boolean}
+ */
+function parseBoolean(value, fallback) {
+  if (value === undefined || value === "") {
+    return fallback;
+  }
+  if (value === "true") {
+    return true;
+  }
+  if (value === "false") {
+    return false;
+  }
+  throw new Error("configuration validation error: WEB_AUTO_LOGGING must be true or false");
+}
+
+/**
  *
  * @param {import("ajv").Ajv} ajv
  * @returns {import("./config.types").AppConfig}
@@ -15,6 +50,21 @@ module.exports = function initConfig(ajv) {
     isProd: env === "production",
     isTest: env === "test",
     logLevel,
+    web: {
+      port: parseIntegerEnv("WEB_PORT", process.env.WEB_PORT, 3000),
+      host: process.env.WEB_HOST || "0.0.0.0",
+      autoLogging: parseBoolean(process.env.WEB_AUTO_LOGGING, true),
+      healthCheckTimeoutMs: parseIntegerEnv(
+        "WEB_HEALTH_CHECK_TIMEOUT_MS",
+        process.env.WEB_HEALTH_CHECK_TIMEOUT_MS,
+        1000
+      ),
+      shutdownTimeoutMs: parseIntegerEnv(
+        "WEB_SHUTDOWN_TIMEOUT_MS",
+        process.env.WEB_SHUTDOWN_TIMEOUT_MS,
+        10000
+      ),
+    },
   };
 
   const validate = ajv.compile(schema);
