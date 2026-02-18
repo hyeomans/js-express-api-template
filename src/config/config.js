@@ -18,11 +18,12 @@ function parseIntegerEnv(name, value, fallback) {
 }
 
 /**
+ * @param {string} name
  * @param {string | undefined} value
  * @param {boolean} fallback
  * @returns {boolean}
  */
-function parseBoolean(value, fallback) {
+function parseBoolean(name, value, fallback) {
   if (value === undefined || value === "") {
     return fallback;
   }
@@ -32,7 +33,7 @@ function parseBoolean(value, fallback) {
   if (value === "false") {
     return false;
   }
-  throw new Error("configuration validation error: WEB_AUTO_LOGGING must be true or false");
+  throw new Error(`configuration validation error: ${name} must be true or false`);
 }
 
 /**
@@ -53,7 +54,7 @@ module.exports = function initConfig(ajv) {
     web: {
       port: parseIntegerEnv("WEB_PORT", process.env.WEB_PORT, 3000),
       host: process.env.WEB_HOST || "0.0.0.0",
-      autoLogging: parseBoolean(process.env.WEB_AUTO_LOGGING, true),
+      autoLogging: parseBoolean("WEB_AUTO_LOGGING", process.env.WEB_AUTO_LOGGING, true),
       healthCheckTimeoutMs: parseIntegerEnv(
         "WEB_HEALTH_CHECK_TIMEOUT_MS",
         process.env.WEB_HEALTH_CHECK_TIMEOUT_MS,
