@@ -1,4 +1,4 @@
-const schema = require("./config.schema");
+const { schema } = require("./config.schema");
 
 /**
  *

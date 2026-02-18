@@ -22,6 +22,8 @@
     "ajv-errors": "^3.0.0",
     "ajv-formats": "^3.0.1",
     "dotenv": "17.3.1",
+    "knex": "3.1.0",
+    "pg": "8.18.0",
     "pino": "10.3.1",
     "pino-http": "11.0.0",
     "pino-pretty": "13.1.3"
