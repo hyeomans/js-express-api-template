@@ -1,5 +1,10 @@
 const pino = require("pino");
 
+/**
+ *
+ * @param {import("./config/config.types").AppConfig} config
+ * @returns {import("pino").Logger}
+ */
 module.exports = function createLogger(config) {
   const pinoConfig = {
     redact: [],

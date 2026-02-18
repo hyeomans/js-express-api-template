@@ -1,5 +1,10 @@
 const schema = require("./config.schema");
 
+/**
+ *
+ * @param {import("ajv").Ajv} ajv
+ * @returns {import("./config.types").AppConfig}
+ */
 module.exports = function initConfig(ajv) {
   const logLevel = process.env.LOG_LEVEL || "info";
   const env = process.env.NODE_ENV || "development";

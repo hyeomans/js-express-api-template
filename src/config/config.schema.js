@@ -1,3 +1,5 @@
+const LOG_LEVELS = ["trace", "debug", "info", "warn", "error", "fatal", "silent"];
+
 const schema = {
   type: "object",
   properties: {
@@ -7,10 +9,10 @@ const schema = {
     isTest: { type: "boolean" },
     logLevel: {
       type: "string",
-      enum: ["trace", "debug", "info", "warn", "error", "fatal", "silent"],
+      enum: LOG_LEVELS,
     },
   },
   required: ["env", "isDev", "isProd", "isTest", "logLevel"],
 };
 
-module.exports = schema;
+module.exports = { schema, LOG_LEVELS };
