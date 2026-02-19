@@ -1,4 +1,4 @@
-const ApiError = require("../errors/ApiError");
+const ApiError = require("../ApiError");
 
 /**
  * @typedef {Object} Ctx

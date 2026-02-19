@@ -12,8 +12,10 @@ addFormats(ajv);
 /**
  * @param {import("../config/config.types").AppConfig} config
  * @param {import("pino").Logger} logger
+ * @param {Object} controllers
+ * @param {import("../controllers/widgets.controller")} controllers.widget
  */
-module.exports = (config, logger) => {
+module.exports = (config, logger, controllers) => {
   const expressApp = express();
 
   const oapi = new OpenAPIBackend({
@@ -24,11 +26,11 @@ module.exports = (config, logger) => {
   addMiddleware(expressApp, config, logger);
 
   oapi.register({
-    listWidgets: (c, req, res) => res.status(200).json({ result: "ok" }),
-    createWidget: (c, req, res) => res.status(201).json({ result: "ok" }),
-    getWidget: (c, req, res) => res.status(200).json({ result: "ok " }),
-    updateWidget: (c, req, res) => res.status(200).json({ result: "ok" }),
-    deleteWidget: (c, req, res) => res.status(201),
+    listWidgets: controllers.widget.list,
+    createWidget: controllers.widget.create,
+    getWidget: controllers.widget.get,
+    updateWidget: controllers.widget.update,
+    deleteWidget: controllers.widget.delete,
   });
 
   oapi.init();
