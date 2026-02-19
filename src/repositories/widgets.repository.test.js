@@ -60,14 +60,10 @@ describe("WidgetsRepository", () => {
     });
 
     it("should handle cursor pagination", async () => {
-      const [widget1] = await db("widgets")
-        .insert({ name: "Widget 1" })
-        .returning("*");
+      const [widget1] = await db("widgets").insert({ name: "Widget 1" }).returning("*");
       await db("widgets").insert([{ name: "Widget 2" }, { name: "Widget 3" }]);
 
-      const cursor = Buffer.from(JSON.stringify({ id: widget1.id })).toString(
-        "base64",
-      );
+      const cursor = Buffer.from(JSON.stringify({ id: widget1.id })).toString("base64");
       const result = await repo.list(mockCtx, { limit: 10, cursor });
 
       expect(result.data).toHaveLength(2);
@@ -115,9 +111,7 @@ describe("WidgetsRepository", () => {
 
   describe("update", () => {
     it("should update widget and add outbox event", async () => {
-      const [widget] = await db("widgets")
-        .insert({ name: "Old Name" })
-        .returning("*");
+      const [widget] = await db("widgets").insert({ name: "Old Name" }).returning("*");
 
       const result = await repo.update(mockCtx, {
         id: widget.id,
@@ -144,9 +138,7 @@ describe("WidgetsRepository", () => {
 
   describe("delete", () => {
     it("should delete widget and add outbox event", async () => {
-      const [widget] = await db("widgets")
-        .insert({ name: "To Delete" })
-        .returning("*");
+      const [widget] = await db("widgets").insert({ name: "To Delete" }).returning("*");
 
       const result = await repo.delete(mockCtx, widget.id);
 

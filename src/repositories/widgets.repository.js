@@ -105,8 +105,11 @@ class WidgetsRepository {
         return widget;
       });
     } catch (err) {
-      if (err.code === "23505") {
-        throw ApiError.conflict("Widget already exists", "widget_conflict");
+      if (err.code === "23505" && err.constraint === "widgets_name_unique") {
+        throw ApiError.conflict("Widget name already exists", "widget_conflict");
+      }
+      if (err.code === "23505" && err.constraint === "outbox_request_id_unique") {
+        throw ApiError.conflict("Duplicate request", "duplicate_request");
       }
       logger.error({ err, data }, "Failed to create widget");
       throw ApiError.internal("Failed to create widget", "widget_create_error");
@@ -126,15 +129,12 @@ class WidgetsRepository {
     const { logger, requestId } = ctx;
     try {
       return await this.db.transaction(async (trx) => {
-        const [widget] = await trx("widgets")
-          .where({ id })
-          .update({
-            name: data.name,
-            description: data.description,
-            status: data.status,
-            updated_at: trx.fn.now(),
-          })
-          .returning("*");
+        const updateData = { updated_at: trx.fn.now() };
+        if (data.name !== undefined) updateData.name = data.name;
+        if (data.description !== undefined) updateData.description = data.description;
+        if (data.status !== undefined) updateData.status = data.status;
+
+        const [widget] = await trx("widgets").where({ id }).update(updateData).returning("*");
 
         if (!widget) {
           return null;
@@ -150,8 +150,11 @@ class WidgetsRepository {
         return widget;
       });
     } catch (err) {
-      if (err.code === "23505") {
+      if (err.code === "23505" && err.constraint === "widgets_name_unique") {
         throw ApiError.conflict("Widget name already exists", "widget_conflict");
+      }
+      if (err.code === "23505" && err.constraint === "outbox_request_id_unique") {
+        throw ApiError.conflict("Duplicate request", "duplicate_request");
       }
       logger.error({ err, id, data }, "Failed to update widget");
       throw ApiError.internal("Failed to update widget", "widget_update_error");
@@ -187,6 +190,9 @@ class WidgetsRepository {
         return widget;
       });
     } catch (err) {
+      if (err.code === "23505" && err.constraint === "outbox_request_id_unique") {
+        throw ApiError.conflict("Duplicate request", "duplicate_request");
+      }
       logger.error({ err, id }, "Failed to delete widget");
       throw ApiError.internal("Failed to delete widget", "widget_delete_error");
     }

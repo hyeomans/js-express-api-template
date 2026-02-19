@@ -10,6 +10,7 @@ exports.up = function (knex) {
     table.enum("status", ["active", "archived"]).notNullable().defaultTo("active");
     table.timestamp("created_at", { useTz: true }).notNullable().defaultTo(knex.fn.now());
     table.timestamp("updated_at", { useTz: true }).notNullable().defaultTo(knex.fn.now());
+    table.unique("name", { indexName: "widgets_name_unique" });
   });
 };
 
