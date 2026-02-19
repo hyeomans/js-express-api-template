@@ -32,6 +32,13 @@ module.exports = (config, logger, controllers) => {
     getWidget: controllers.widget.get,
     updateWidget: controllers.widget.update,
     deleteWidget: controllers.widget.delete,
+    notFound: (_, req, res) => {
+      res.status(404).json({
+        code: 404,
+        message: "Not found",
+        title: "not_found",
+      });
+    },
   });
 
   oapi.init();
