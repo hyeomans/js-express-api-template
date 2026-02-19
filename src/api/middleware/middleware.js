@@ -5,6 +5,7 @@ const cors = require("cors");
 const pinoHttp = require("pino-http");
 const envMiddleware = require("./env");
 const reqIdMiddleware = require("./reqId");
+const requestLoggerMiddleware = require("./requestLogger");
 
 /**
  *
@@ -19,8 +20,11 @@ module.exports = function addMiddleware(expressApp, config, logger) {
     pinoHttp({
       logger,
       autoLogging: config.web.autoLogging,
+      genReqId: (_, res) => res.locals.reqId,
+      customProps: (_, res) => ({ request_id: res.locals.reqId }),
     })
   );
+  expressApp.use(requestLoggerMiddleware(logger));
   expressApp.disable("x-powered-by");
   expressApp.use(compression());
 
