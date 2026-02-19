@@ -5,6 +5,7 @@ const Ajv = require("ajv");
 const addFormats = require("ajv-formats");
 const { OpenAPIBackend } = require("openapi-backend");
 const addMiddleware = require("./middleware/middleware");
+const errorHandler = require("./middleware/errorHandler");
 
 const ajv = new Ajv();
 addFormats(ajv);
@@ -35,7 +36,15 @@ module.exports = (config, logger, controllers) => {
 
   oapi.init();
 
-  expressApp.use((req, res) => oapi.handleRequest(req, req, res));
+  expressApp.use(async (req, res, next) => {
+    try {
+      await oapi.handleRequest(req, req, res);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  expressApp.use(errorHandler(logger));
 
   return http.createServer(expressApp);
 };
