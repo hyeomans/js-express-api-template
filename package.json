@@ -15,7 +15,10 @@
     "format": "prettier --config misc/prettier.config.json --ignore-path misc/prettier.ignore --check \"src/**/*.{js,json}\"",
     "format:write": "prettier --config misc/prettier.config.json --ignore-path misc/prettier.ignore --write \"src/**/*.{js,json}\"",
     "prepare": "git config core.hooksPath misc/.husky || true",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db:migrate:make": "node -r dotenv/config ./node_modules/.bin/knex --knexfile src/db/knexfile.js migrate:make",
+    "db:migrate:latest": "node -r dotenv/config ./node_modules/.bin/knex --knexfile src/db/knexfile.js migrate:latest",
+    "db:migrate:rollback": "node -r dotenv/config ./node_modules/.bin/knex --knexfile src/db/knexfile.js migrate:rollback --all"
   },
   "dependencies": {
     "@godaddy/terminus": "4.12.1",
