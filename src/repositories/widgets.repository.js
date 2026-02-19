@@ -24,7 +24,8 @@ class WidgetsRepository {
   async findById(ctx, id) {
     const { logger } = ctx;
     try {
-      return await this.db("widgets").where({ id }).first();
+      const widget = await this.db("widgets").where({ id }).first();
+      return widget || null;
     } catch (err) {
       logger.error({ err, id }, "Failed to fetch widget");
       throw ApiError.internal("Failed to fetch widget", "widget_fetch_error");

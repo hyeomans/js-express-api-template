@@ -8,15 +8,51 @@ Guidance for coding agents working in this repository.
 - Prefer small, safe changes over broad refactors.
 - Preserve CommonJS module style unless explicitly asked to migrate.
 
+## Project Shape
+
+- Runtime code lives under `src/`.
+- Tooling and infra config mostly lives under `misc/`.
+- OpenAPI definition lives at `misc/openapi.yml`.
+- HTTP bootstrap is in `src/index.js` and `src/api/api.js`.
+
 ## Core Rules
 
-- Keep runtime code under `src/`.
-- Keep tool/config files under `misc/` when possible.
 - For configuration changes, always update these files together:
 - `src/config/config.js` (env parsing/defaults)
 - `src/config/config.schema.js` (AJV schema)
 - `src/config/config.types.js` (JSDoc types)
-- Keep the runtime shape, schema, and types consistent.
+- Keep runtime shape, AJV schema, and JSDoc types in sync.
+
+## API Conventions
+
+- `openapi-backend` is used for routing via `operationId`.
+- Register handlers in `src/api/api.js` using names that match `misc/openapi.yml`.
+- Keep health endpoint intent clear:
+- `/i/live` must not depend on DB
+- `/i/ready` and `/i/health` may depend on DB
+
+## Middleware Conventions
+
+- Request ID is managed in `src/api/middleware/reqId.js`.
+- Per-request logger child with `request_id` is attached in `src/api/middleware/requestLogger.js`.
+- Shared middleware types are defined in `src/api/middleware/middleware.types.js`.
+- Prefer `req.logger` and `res.locals.reqId` in handlers/controllers.
+
+## Database Conventions
+
+- Knex config is in `src/db/knexfile.js`.
+- DB initialization is singleton-style in `src/db/db.js`.
+- Schema changes should go through Knex migrations in `src/db/migrations/`.
+- Keep outbox writes aligned with schema (including `request_id`).
+
+## Testing Conventions
+
+- Test runner is Vitest (`globals: true`, Node environment).
+- In CommonJS tests, do not `require("vitest")`; use globals (`describe`, `it`, `expect`, `vi`).
+- Repository integration tests use a shared PostgreSQL Testcontainer for the whole test run.
+- Shared repository test setup is in `src/repositories/repository.setup.test.js` and is wired via:
+- `globalSetup` + `setupFiles` in `vitest.config.js`
+- Repository tests should use migrations, not manual table creation in test hooks.
 
 ## Required Checks Before Finishing
 
@@ -24,28 +60,14 @@ Run:
 
 ```bash
 npm run check
+npm test
 ```
 
-When touching DB/bootstrap/health behavior, also run a quick runtime sanity check:
+When touching runtime boot/health behavior, also run:
 
 ```bash
 node src/index.js
 ```
-
-## API and Lifecycle Conventions
-
-- HTTP server is created in `src/api/api.js` and started in `src/index.js`.
-- Terminus is configured in `src/terminus.js`.
-- Keep health endpoint intent clear:
-- `/i/live` should not depend on DB
-- `/i/ready` and `/i/health` may depend on DB
-- DB is initialized via `src/db/db.js` and should behave as a singleton.
-
-## Logging
-
-- Use Pino via `src/logger.js`.
-- Prefer structured logs (`logger.info({ key }, "message")`).
-- Avoid logging secrets or full credential objects.
 
 ## Style and Tooling
 
@@ -56,7 +78,7 @@ node src/index.js
 
 ## Local Dependencies
 
-Use docker compose file in `misc/`:
+Use docker compose in `misc/`:
 
 ```bash
 make run-deps
@@ -72,4 +94,4 @@ make stop-deps
 
 - Do not use destructive git commands.
 - Do not revert unrelated local changes.
-- If you see unexpected file changes outside your scope, stop and ask.
+- If unexpected file changes appear outside scope, stop and ask.

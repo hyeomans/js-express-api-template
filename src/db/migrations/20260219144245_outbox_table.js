@@ -7,7 +7,7 @@ exports.up = function (knex) {
     table.bigIncrements("id").primary();
     table.string("type", 100).notNullable();
     table.jsonb("payload").notNullable();
-    table.text("request_id").notNullable();
+    table.text("request_id").unique().notNullable();
     table.string("status", 20).notNullable().defaultTo("pending");
     table.timestamp("created_at", { useTz: true }).notNullable().defaultTo(knex.fn.now());
   });
