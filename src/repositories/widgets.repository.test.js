@@ -130,6 +130,28 @@ describe("WidgetsRepository", () => {
       expect(result.widget.status).toBe("active");
       expect(result.eventId).toEqual(expect.any(String));
     });
+
+    it("should rollback widget insert when enqueue fails", async () => {
+      const failingPgBoss = {
+        send: vi.fn().mockRejectedValue(new Error("enqueue failed")),
+      };
+      const failingRepo = new WidgetsRepository(db, failingPgBoss);
+      const widgetName = "Rollback Widget";
+
+      await expect(
+        failingRepo.create(mockCtx, {
+          name: widgetName,
+          description: "Should rollback",
+        })
+      ).rejects.toMatchObject({
+        code: 500,
+        title: "widget_create_error",
+      });
+
+      expect(failingPgBoss.send).toHaveBeenCalledTimes(1);
+      const rows = await db("widgets").where({ name: widgetName });
+      expect(rows).toHaveLength(0);
+    });
   });
 
   describe("update", () => {
