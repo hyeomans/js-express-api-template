@@ -2,10 +2,31 @@
   "name": "js-express-api-template",
   "type": "commonjs",
   "version": "0.1.0",
-  "description": "",
-  "keywords": [],
+  "description": "Production-minded Express.js API template with OpenAPI routing, AJV validation, PostgreSQL, and pg-boss workers.",
+  "keywords": [
+    "express",
+    "openapi",
+    "ajv",
+    "postgresql",
+    "knex",
+    "pg-boss",
+    "template",
+    "nodejs"
+  ],
   "author": "Hector Yeomans (mail@hyeomans.com)",
   "license": "MIT",
+  "homepage": "https://github.com/hyeomans/js-express-api-template#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hyeomans/js-express-api-template.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hyeomans/js-express-api-template/issues"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
   "main": "src/index.js",
   "scripts": {
     "dev": "nodemon --config misc/nodemon.json",

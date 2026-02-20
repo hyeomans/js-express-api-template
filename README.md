@@ -1,13 +1,27 @@
 # js-express-api-template
 
-Production-minded Express.js API template (CommonJS) with:
+Production-minded Express.js API template (CommonJS) with OpenAPI routing, runtime validation, PostgreSQL persistence, and pg-boss workers.
 
-- AJV-based runtime config validation
-- Pino logging
-- Knex + PostgreSQL
-- pg-boss queue + worker
-- Terminus health checks and graceful shutdown
-- ESLint + Prettier
+## Project Status
+
+Early-stage OSS project (`0.1.0-alpha`). APIs and internal module structure may evolve quickly.
+
+## Features
+
+- OpenAPI-first route registration via `openapi-backend`
+- Runtime configuration validation with `ajv`, `ajv-formats`, `ajv-errors`
+- Request-scoped structured logging with `pino`
+- Knex + PostgreSQL data layer
+- pg-boss queue with transactional enqueue support
+- Worker process bootstrap for background processing
+- Health and graceful shutdown with `@godaddy/terminus`
+- ESLint + Prettier + Vitest
+
+## Architecture
+
+- API process (`src/index.js`): receives HTTP requests, validates input, writes domain data, enqueues jobs in transaction.
+- Worker process (`src/workers/workers.js`): subscribes to queue(s) and processes async jobs.
+- Queue bootstrap (`src/queue/queue.js`): initializes pg-boss, queue schema, queue options.
 
 ## Prerequisites
 
@@ -20,68 +34,53 @@ Production-minded Express.js API template (CommonJS) with:
 1. Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
-2. Create `.env` (example):
+2. Create `.env`:
 
-```dotenv
-NODE_ENV=development
-LOG_LEVEL=info
-
-WEB_HOST=0.0.0.0
-WEB_PORT=4343
-WEB_AUTO_LOGGING=true
-WEB_HEALTH_CHECK_TIMEOUT_MS=1000
-WEB_SHUTDOWN_TIMEOUT_MS=10000
-
-DB_HOST=localhost
-DB_PORT=5442
-DB_USER=postgres
-DB_PASSWORD=postgres
-DB_NAME=js-starter-template-db
-
-PG_BOSS_ENABLED=true
-PG_BOSS_SCHEMA=pgboss
-PG_BOSS_RETRY_LIMIT=10
-PG_BOSS_RETRY_DELAY_SEC=5
+```bash
+cp .env.example .env
 ```
 
-3. Start local infra (Postgres/Mailhog):
+3. Start local dependencies (Postgres + Mailhog):
 
 ```bash
 make run-deps
 ```
 
-Or:
+4. Apply database migrations:
 
 ```bash
-docker compose -f misc/docker-compose.yml up -d
+npm run db:migrate:latest
 ```
 
-4. Start the API in dev mode:
+5. Start API and worker in separate terminals:
 
 ```bash
 npm run dev
-```
-
-5. Start the worker in a separate terminal:
-
-```bash
 npm run dev:worker
 ```
 
-## Available Scripts
+## Environment Variables
 
-- `npm run dev`: start with nodemon
+See `.env.example` for defaults. Core groups:
+
+- App: `NODE_ENV`, `LOG_LEVEL`
+- Web: `WEB_HOST`, `WEB_PORT`, `WEB_AUTO_LOGGING`, health/shutdown timeouts
+- Database: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+- Queue: `PG_BOSS_ENABLED`, `PG_BOSS_SCHEMA`, `PG_BOSS_RETRY_LIMIT`, `PG_BOSS_RETRY_DELAY_SEC`
+
+## Scripts
+
+- `npm run dev`: start API with nodemon
 - `npm run worker`: start worker process
 - `npm run dev:worker`: start worker with nodemon
-- `npm run check`: run formatter check + lint
-- `npm run lint`: run ESLint on `src/`
-- `npm run lint:fix`: run ESLint with `--fix`
-- `npm run format`: run Prettier check on `src/`
-- `npm run format:write`: apply Prettier formatting
-- `npm run prepare`: set git hooks path to `misc/.husky`
+- `npm run check`: formatting + lint checks
+- `npm run lint`: lint `src/**/*.js`
+- `npm run format`: prettier check
+- `npm run test`: run test suite
+- `npm run test:coverage`: run tests with coverage
 
 ## Health Endpoints
 
@@ -89,20 +88,31 @@ npm run dev:worker
 - `GET /i/ready`: readiness (checks DB)
 - `GET /i/health`: readiness alias
 
-## Project Structure
+## Testing Strategy
 
-- `src/index.js`: app bootstrap
-- `src/workers/workers.js`: queue worker bootstrap
-- `src/api/`: HTTP server setup
-- `src/config/`: env parsing + AJV schema + JSDoc types
-- `src/db/`: Knex config and db initialization
-- `src/logger.js`: Pino logger factory
-- `src/queue/`: pg-boss queue init/constants
-- `src/terminus.js`: graceful shutdown + health checks
-- `misc/`: nodemon/eslint/prettier/docker-compose/husky config
+- Unit/service/controller tests with Vitest.
+- Repository integration tests with PostgreSQL Testcontainers.
+- Required pre-PR checks:
 
-## Notes
+```bash
+npm run check
+npm test
+```
 
-- Config is validated at startup using AJV.
-- Invalid or missing critical env values fail fast.
-- Graceful shutdown closes DB connections via Terminus `onSignal`.
+## Contributing
+
+See `CONTRIBUTING.md` for setup, PR expectations, and local validation requirements.
+
+## Security
+
+See `SECURITY.md` for vulnerability reporting guidelines.
+
+## Roadmap
+
+- Add richer worker handler modularization.
+- Expand OpenAPI examples and generated docs flow.
+- Add release automation and changelog tooling.
+
+## License
+
+MIT (`LICENSE`).
