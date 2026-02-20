@@ -9,6 +9,8 @@
   "main": "src/index.js",
   "scripts": {
     "dev": "nodemon --config misc/nodemon.json",
+    "worker": "node src/workers/workers.js",
+    "dev:worker": "nodemon --watch src --ext js --exec \"node src/workers/workers.js\"",
     "check": "npm run format && npm run lint",
     "lint": "eslint --config misc/eslint.config.cjs \"src/**/*.js\"",
     "lint:fix": "npm run lint -- --fix",
