@@ -16,19 +16,6 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    container_name: js-starter-template-redis
-    ports:
-      - "6379:6379"
-    volumes:
-      - ../.data/redis:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   mailhog:
     image: mailhog/mailhog:latest
     container_name: js-starter-template-mailhog

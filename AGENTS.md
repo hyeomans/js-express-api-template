@@ -43,7 +43,15 @@ Guidance for coding agents working in this repository.
 - Knex config is in `src/db/knexfile.js`.
 - DB initialization is singleton-style in `src/db/db.js`.
 - Schema changes should go through Knex migrations in `src/db/migrations/`.
-- Keep outbox writes aligned with schema (including `request_id`).
+- Repositories enqueue pg-boss jobs directly inside the same transaction as domain writes.
+- Use `eventId` as queue dedupe identity (`singletonKey`), and keep `requestId` for trace correlation.
+
+## Queue and Worker Conventions
+
+- Queue initialization is in `src/queue/queue.js`.
+- Worker bootstrap is in `src/workers/workers.js`.
+- Queue names are defined in `src/queue/queue.constants.js`.
+- Worker handlers should log `request_id`, `event_id`, and `event_type` when available.
 
 ## Testing Conventions
 
