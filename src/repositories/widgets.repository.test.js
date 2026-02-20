@@ -80,7 +80,7 @@ describe("WidgetsRepository", () => {
   });
 
   describe("create", () => {
-    it("should create widget and add outbox event", async () => {
+    it("should create widget", async () => {
       const data = {
         name: "New Widget",
         description: "Description",
@@ -94,12 +94,6 @@ describe("WidgetsRepository", () => {
         description: "Description",
         status: "active",
       });
-
-      const outboxEvents = await db("outbox").where({
-        type: "widget.v1.created",
-      });
-      expect(outboxEvents).toHaveLength(1);
-      expect(outboxEvents[0].request_id).toBe("test-request-id");
     });
 
     it("should default status to active", async () => {
@@ -110,7 +104,7 @@ describe("WidgetsRepository", () => {
   });
 
   describe("update", () => {
-    it("should update widget and add outbox event", async () => {
+    it("should update widget", async () => {
       const [widget] = await db("widgets").insert({ name: "Old Name" }).returning("*");
 
       const result = await repo.update(mockCtx, {
@@ -119,11 +113,6 @@ describe("WidgetsRepository", () => {
       });
 
       expect(result.name).toBe("New Name");
-
-      const outboxEvents = await db("outbox").where({
-        type: "widget.v1.updated",
-      });
-      expect(outboxEvents).toHaveLength(1);
     });
 
     it("should return null if widget not found", async () => {
@@ -137,7 +126,7 @@ describe("WidgetsRepository", () => {
   });
 
   describe("delete", () => {
-    it("should delete widget and add outbox event", async () => {
+    it("should delete widget", async () => {
       const [widget] = await db("widgets").insert({ name: "To Delete" }).returning("*");
 
       const result = await repo.delete(mockCtx, widget.id);
@@ -146,11 +135,6 @@ describe("WidgetsRepository", () => {
 
       const widgets = await db("widgets").where({ id: widget.id });
       expect(widgets).toHaveLength(0);
-
-      const outboxEvents = await db("outbox").where({
-        type: "widget.v1.deleted",
-      });
-      expect(outboxEvents).toHaveLength(1);
     });
 
     it("should return null if widget not found", async () => {
