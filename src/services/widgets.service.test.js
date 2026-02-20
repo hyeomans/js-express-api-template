@@ -104,7 +104,7 @@ describe("WidgetsService", () => {
         status: "active",
       };
       const mockWidget = { id: 1, ...input };
-      mockRepo.create.mockResolvedValue(mockWidget);
+      mockRepo.create.mockResolvedValue({ widget: mockWidget, eventId: "evt-create-1" });
 
       const result = await service.create(mockCtx, input);
 
@@ -145,7 +145,7 @@ describe("WidgetsService", () => {
     it("should update widget with valid data", async () => {
       const input = { name: "Updated Widget" };
       const mockWidget = { id: 1, ...input };
-      mockRepo.update.mockResolvedValue(mockWidget);
+      mockRepo.update.mockResolvedValue({ widget: mockWidget, eventId: "evt-update-1" });
 
       const result = await service.update(mockCtx, 1, input);
 
@@ -176,7 +176,7 @@ describe("WidgetsService", () => {
   describe("delete", () => {
     it("should delete widget", async () => {
       const mockWidget = { id: 1, name: "To Delete" };
-      mockRepo.delete.mockResolvedValue(mockWidget);
+      mockRepo.delete.mockResolvedValue({ widget: mockWidget, eventId: "evt-delete-1" });
 
       await service.delete(mockCtx, 1);
 

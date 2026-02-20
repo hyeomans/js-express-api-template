@@ -27,13 +27,28 @@ async function withTimeout(promise, timeoutMs, message) {
  * @param {import("pino").Logger} logger
  * @param {import("knex").Knex} db
  * @param {import("./config/config.types").AppConfig} config
+ * @param {import("pg-boss").PgBoss} [pgBoss]
  */
-function initTerminus(server, logger, db, config) {
+function initTerminus(server, logger, db, config, pgBoss) {
   const options = {
     signals: ["SIGINT", "SIGBREAK", "SIGHUP", "SIGTERM"],
     timeout: config.web.shutdownTimeoutMs,
     onSignal: async () => {
       logger.info("server is starting cleanup");
+
+      if (pgBoss) {
+        try {
+          await pgBoss.stop({
+            close: true,
+            graceful: true,
+            timeout: config.web.shutdownTimeoutMs,
+          });
+        } catch (err) {
+          logger.error({ err }, "pg-boss cleanup failed");
+          throw err;
+        }
+      }
+
       try {
         await db.destroy();
       } catch (err) {

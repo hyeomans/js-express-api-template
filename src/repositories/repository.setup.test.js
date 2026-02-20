@@ -1,9 +1,12 @@
 const path = require("path");
 const knex = require("knex");
 const { PostgreSqlContainer } = require("@testcontainers/postgresql");
+const { PgBoss } = require("pg-boss");
+const { WIDGET_EVENTS_QUEUE } = require("../queue/queue.constants");
 
 const REPOSITORY_TEST_DB_GLOBAL = "__REPOSITORY_TEST_DB__";
 const REPOSITORY_TEST_CONTAINER_GLOBAL = "__REPOSITORY_TEST_CONTAINER__";
+const REPOSITORY_TEST_PGBOSS_GLOBAL = "__REPOSITORY_TEST_PGBOSS__";
 
 function isRepositoryTestFile() {
   if (typeof expect === "undefined") {
@@ -94,6 +97,14 @@ if (typeof beforeAll === "function") {
 
     await db.migrate.latest();
     globalThis[REPOSITORY_TEST_DB_GLOBAL] = db;
+
+    const pgBoss = new PgBoss({
+      ...getConnection(),
+      schema: "pgboss",
+    });
+    await pgBoss.start();
+    await pgBoss.createQueue(WIDGET_EVENTS_QUEUE);
+    globalThis[REPOSITORY_TEST_PGBOSS_GLOBAL] = pgBoss;
   });
 
   beforeEach(async () => {
@@ -106,6 +117,11 @@ if (typeof beforeAll === "function") {
       throw new Error("Repository test database is not initialized");
     }
     await truncateAllTables(db);
+
+    const pgBoss = globalThis[REPOSITORY_TEST_PGBOSS_GLOBAL];
+    if (pgBoss) {
+      await pgBoss.deleteAllJobs(WIDGET_EVENTS_QUEUE);
+    }
   });
 
   afterAll(async () => {
@@ -114,6 +130,13 @@ if (typeof beforeAll === "function") {
     }
 
     const db = globalThis[REPOSITORY_TEST_DB_GLOBAL];
+    const pgBoss = globalThis[REPOSITORY_TEST_PGBOSS_GLOBAL];
+
+    if (pgBoss) {
+      await pgBoss.stop();
+      delete globalThis[REPOSITORY_TEST_PGBOSS_GLOBAL];
+    }
+
     if (db) {
       await db.destroy();
       delete globalThis[REPOSITORY_TEST_DB_GLOBAL];

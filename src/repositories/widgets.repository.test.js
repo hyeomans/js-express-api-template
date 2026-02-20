@@ -1,18 +1,38 @@
 const WidgetsRepository = require("./widgets.repository");
+const { WIDGET_EVENTS_QUEUE } = require("../queue/queue.constants");
 
 const REPOSITORY_TEST_DB_GLOBAL = "__REPOSITORY_TEST_DB__";
+const REPOSITORY_TEST_PGBOSS_GLOBAL = "__REPOSITORY_TEST_PGBOSS__";
 
 describe("WidgetsRepository", () => {
   let db;
   let repo;
+  let pgBoss;
 
-  beforeAll(() => {
+  beforeAll(async () => {
     db = globalThis[REPOSITORY_TEST_DB_GLOBAL];
     if (!db) {
       throw new Error("Repository test database is not initialized");
     }
-    repo = new WidgetsRepository(db);
+    pgBoss = globalThis[REPOSITORY_TEST_PGBOSS_GLOBAL];
+    if (!pgBoss) {
+      throw new Error("Repository test pg-boss is not initialized");
+    }
+
+    repo = new WidgetsRepository(db, pgBoss);
   });
+
+  async function getQueuedJobsByEventId(eventId) {
+    const { rows } = await db.raw(
+      `
+        SELECT id, name, data, singleton_key
+        FROM pgboss.job
+        WHERE singleton_key = ?
+      `,
+      [eventId]
+    );
+    return rows;
+  }
 
   const mockCtx = {
     logger: {
@@ -80,7 +100,7 @@ describe("WidgetsRepository", () => {
   });
 
   describe("create", () => {
-    it("should create widget", async () => {
+    it("should create widget and enqueue create job", async () => {
       const data = {
         name: "New Widget",
         description: "Description",
@@ -89,22 +109,31 @@ describe("WidgetsRepository", () => {
 
       const result = await repo.create(mockCtx, data);
 
-      expect(result).toMatchObject({
+      expect(result.widget).toMatchObject({
         name: "New Widget",
         description: "Description",
         status: "active",
       });
+      expect(result.eventId).toEqual(expect.any(String));
+
+      const jobs = await getQueuedJobsByEventId(result.eventId);
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0].name).toBe(WIDGET_EVENTS_QUEUE);
+      expect(jobs[0].data.eventType).toBe("widget.v1.created");
+      expect(jobs[0].data.requestId).toBe("test-request-id");
+      expect(String(jobs[0].data.entityId)).toBe(String(result.widget.id));
     });
 
     it("should default status to active", async () => {
       const result = await repo.create(mockCtx, { name: "Widget" });
 
-      expect(result.status).toBe("active");
+      expect(result.widget.status).toBe("active");
+      expect(result.eventId).toEqual(expect.any(String));
     });
   });
 
   describe("update", () => {
-    it("should update widget", async () => {
+    it("should update widget and enqueue update job", async () => {
       const [widget] = await db("widgets").insert({ name: "Old Name" }).returning("*");
 
       const result = await repo.update(mockCtx, {
@@ -112,7 +141,15 @@ describe("WidgetsRepository", () => {
         data: { name: "New Name" },
       });
 
-      expect(result.name).toBe("New Name");
+      expect(result.widget.name).toBe("New Name");
+      expect(result.eventId).toEqual(expect.any(String));
+
+      const jobs = await getQueuedJobsByEventId(result.eventId);
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0].name).toBe(WIDGET_EVENTS_QUEUE);
+      expect(jobs[0].data.eventType).toBe("widget.v1.updated");
+      expect(jobs[0].data.requestId).toBe("test-request-id");
+      expect(String(jobs[0].data.entityId)).toBe(String(widget.id));
     });
 
     it("should return null if widget not found", async () => {
@@ -126,15 +163,23 @@ describe("WidgetsRepository", () => {
   });
 
   describe("delete", () => {
-    it("should delete widget", async () => {
+    it("should delete widget and enqueue delete job", async () => {
       const [widget] = await db("widgets").insert({ name: "To Delete" }).returning("*");
 
       const result = await repo.delete(mockCtx, widget.id);
 
-      expect(result.id).toBe(widget.id);
+      expect(result.widget.id).toBe(widget.id);
+      expect(result.eventId).toEqual(expect.any(String));
 
       const widgets = await db("widgets").where({ id: widget.id });
       expect(widgets).toHaveLength(0);
+
+      const jobs = await getQueuedJobsByEventId(result.eventId);
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0].name).toBe(WIDGET_EVENTS_QUEUE);
+      expect(jobs[0].data.eventType).toBe("widget.v1.deleted");
+      expect(jobs[0].data.requestId).toBe("test-request-id");
+      expect(String(jobs[0].data.entityId)).toBe(String(widget.id));
     });
 
     it("should return null if widget not found", async () => {

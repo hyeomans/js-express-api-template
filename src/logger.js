@@ -7,7 +7,7 @@ const pino = require("pino");
  */
 module.exports = function createLogger(config) {
   const pinoConfig = {
-    redact: [],
+    redact: ["database.password"],
   };
 
   pinoConfig.level = config.logLevel;

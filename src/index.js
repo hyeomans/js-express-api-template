@@ -16,16 +16,18 @@ const initApiServer = require("./api/api");
 const initRepositories = require("./repositories/repositories");
 const initServices = require("./services/services");
 const initControllers = require("./controllers/controllers");
+const initQueue = require("./queue/queue");
 
 logger.info(config, "config loaded");
-const repositories = initRepositories(db);
-const services = initServices(repositories, ajv);
-const controllers = initControllers(services);
 
-function main() {
+async function main() {
   try {
+    const pgBoss = await initQueue(config, logger);
+    const repositories = initRepositories(db, pgBoss);
+    const services = initServices(repositories, ajv);
+    const controllers = initControllers(services);
     const server = initApiServer(config, logger, controllers);
-    initTerminus(server, logger, db, config);
+    initTerminus(server, logger, db, config, pgBoss);
     server.listen(config.web.port, config.web.host, () => {
       logger.info({ host: config.web.host, port: config.web.port }, "http server listening");
     });

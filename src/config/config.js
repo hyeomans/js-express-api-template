@@ -66,6 +66,13 @@ module.exports = function initConfig(ajv) {
         10000
       ),
     },
+    database: {
+      host: process.env.DB_HOST,
+      port: parseIntegerEnv("DB_PORT", process.env.DB_PORT, 5432),
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+    },
   };
 
   const validate = ajv.compile(schema);

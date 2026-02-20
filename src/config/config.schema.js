@@ -24,6 +24,18 @@ const schema = {
       },
       required: ["host", "port", "autoLogging", "healthCheckTimeoutMs", "shutdownTimeoutMs"],
     },
+    database: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        host: { type: "string", minLength: 1 },
+        port: { type: "integer", minimum: 1, maximum: 65535 },
+        user: { type: "string", minLength: 1 },
+        password: { type: "string" },
+        database: { type: "string", minLength: 1 },
+      },
+      required: ["host", "port", "user", "password", "database"],
+    },
   },
   required: ["env", "isDev", "isProd", "isTest", "logLevel", "web"],
 };

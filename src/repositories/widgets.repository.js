@@ -1,4 +1,6 @@
 const ApiError = require("../ApiError");
+const { WIDGET_EVENTS_QUEUE } = require("../queue/queue.constants");
+const BaseRepository = require("./base.repository");
 
 /**
  * @typedef {Object} Ctx
@@ -6,12 +8,40 @@ const ApiError = require("../ApiError");
  * @property {string} requestId
  */
 
-class WidgetsRepository {
+class WidgetsRepository extends BaseRepository {
   /**
    * @param {import("knex").Knex} db
+   * @param {import("pg-boss").PgBoss} [pgBoss]
    */
-  constructor(db) {
-    this.db = db;
+  constructor(db, pgBoss) {
+    super(db, pgBoss);
+  }
+
+  /**
+   * @param {import("knex").Knex.Transaction} trx
+   * @param {Ctx} ctx
+   * @param {string} eventType
+   * @param {number} widgetId
+   * @param {Object} data
+   */
+  async _enqueueWidgetEvent(trx, ctx, eventType, widgetId, data) {
+    if (!this.pgBoss) {
+      return { eventId: null };
+    }
+    const { eventId, options } = this._pgBossOptions(trx);
+
+    await this.pgBoss.send(
+      WIDGET_EVENTS_QUEUE,
+      {
+        eventId,
+        requestId: ctx.requestId,
+        eventType,
+        entityId: widgetId,
+        data,
+      },
+      options
+    );
+    return { eventId };
   }
 
   /**
@@ -80,7 +110,7 @@ class WidgetsRepository {
    * @param {string} data.name
    * @param {string} [data.description]
    * @param {string} [data.status]
-   * @returns {Promise<Object>}
+   * @returns {Promise<{widget: Object, eventId: string|null}>}
    * @throws {ApiError}
    */
   async create(ctx, data) {
@@ -95,7 +125,15 @@ class WidgetsRepository {
           })
           .returning("*");
 
-        return widget;
+        const { eventId } = await this._enqueueWidgetEvent(
+          trx,
+          ctx,
+          "widget.v1.created",
+          widget.id,
+          { widget }
+        );
+
+        return { widget, eventId };
       });
     } catch (err) {
       if (err.code === "23505" && err.constraint === "widgets_name_unique") {
@@ -112,7 +150,7 @@ class WidgetsRepository {
    * @param {Object} opts
    * @param {number} opts.id
    * @param {Object} opts.data
-   * @returns {Promise<Object|null>}
+   * @returns {Promise<{widget: Object, eventId: string|null}|null>}
    * @throws {ApiError}
    */
   async update(ctx, { id, data }) {
@@ -130,7 +168,15 @@ class WidgetsRepository {
           return null;
         }
 
-        return widget;
+        const { eventId } = await this._enqueueWidgetEvent(
+          trx,
+          ctx,
+          "widget.v1.updated",
+          widget.id,
+          { widget }
+        );
+
+        return { widget, eventId };
       });
     } catch (err) {
       if (err.code === "23505" && err.constraint === "widgets_name_unique") {
@@ -145,7 +191,7 @@ class WidgetsRepository {
    * Delete a widget by ID
    * @param {Ctx} ctx
    * @param {number} id
-   * @returns {Promise<Object|null>}
+   * @returns {Promise<{widget: Object, eventId: string|null}|null>}
    * @throws {ApiError}
    */
   async delete(ctx, id) {
@@ -160,7 +206,11 @@ class WidgetsRepository {
 
         await trx("widgets").where({ id }).del();
 
-        return widget;
+        const { eventId } = await this._enqueueWidgetEvent(trx, ctx, "widget.v1.deleted", id, {
+          widgetId: id,
+        });
+
+        return { widget, eventId };
       });
     } catch (err) {
       logger.error({ err, id }, "Failed to delete widget");

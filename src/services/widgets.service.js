@@ -105,7 +105,8 @@ class WidgetsService {
     }
 
     try {
-      return await this.widgetsRepo.create(ctx, data);
+      const result = await this.widgetsRepo.create(ctx, data);
+      return result.widget;
     } catch (err) {
       if (err instanceof ApiError) throw err;
       ctx.logger.error({ err, data }, "Unexpected error in create widget");
@@ -132,13 +133,13 @@ class WidgetsService {
     }
 
     try {
-      const widget = await this.widgetsRepo.update(ctx, { id, data });
+      const result = await this.widgetsRepo.update(ctx, { id, data });
 
-      if (!widget) {
+      if (!result) {
         throw ApiError.notFound("Widget not found", "widget_not_found");
       }
 
-      return widget;
+      return result.widget;
     } catch (err) {
       if (err instanceof ApiError) throw err;
       ctx.logger.error({ err, id, data }, "Unexpected error in update widget");
@@ -155,9 +156,9 @@ class WidgetsService {
    */
   async delete(ctx, id) {
     try {
-      const widget = await this.widgetsRepo.delete(ctx, id);
+      const result = await this.widgetsRepo.delete(ctx, id);
 
-      if (!widget) {
+      if (!result) {
         throw ApiError.notFound("Widget not found", "widget_not_found");
       }
     } catch (err) {
