@@ -73,6 +73,16 @@ module.exports = function initConfig(ajv) {
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
     },
+    queue: {
+      enabled: parseBoolean("PG_BOSS_ENABLED", process.env.PG_BOSS_ENABLED, true),
+      schema: process.env.PG_BOSS_SCHEMA || "pgboss",
+      retryLimit: parseIntegerEnv("PG_BOSS_RETRY_LIMIT", process.env.PG_BOSS_RETRY_LIMIT, 10),
+      retryDelaySec: parseIntegerEnv(
+        "PG_BOSS_RETRY_DELAY_SEC",
+        process.env.PG_BOSS_RETRY_DELAY_SEC,
+        5
+      ),
+    },
   };
 
   const validate = ajv.compile(schema);

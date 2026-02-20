@@ -36,8 +36,19 @@ const schema = {
       },
       required: ["host", "port", "user", "password", "database"],
     },
+    queue: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        enabled: { type: "boolean" },
+        schema: { type: "string", minLength: 1 },
+        retryLimit: { type: "integer", minimum: 0 },
+        retryDelaySec: { type: "integer", minimum: 0 },
+      },
+      required: ["enabled", "schema", "retryLimit", "retryDelaySec"],
+    },
   },
-  required: ["env", "isDev", "isProd", "isTest", "logLevel", "web"],
+  required: ["env", "isDev", "isProd", "isTest", "logLevel", "web", "database", "queue"],
 };
 
 module.exports = { schema, LOG_LEVELS };

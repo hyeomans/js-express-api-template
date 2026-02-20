@@ -5,9 +5,14 @@ const { WIDGET_EVENTS_QUEUE } = require("./queue.constants");
  *
  * @param {import("../config/config.types").AppConfig} config
  * @param {import("pino").Logger} logger
- * @returns {Promise<import("pg-boss").PgBoss>}
+ * @returns {Promise<import("pg-boss").PgBoss|null>}
  */
 module.exports = async function initQueue(config, logger) {
+  if (!config.queue.enabled) {
+    logger.info({ component: "pg-boss" }, "queue is disabled by configuration");
+    return null;
+  }
+
   /**
    * @type {PgBoss.Options}
    */
@@ -21,7 +26,7 @@ module.exports = async function initQueue(config, logger) {
 
   const pgBoss = new PgBoss({
     ...pgBossConnection,
-    schema: "pgboss",
+    schema: config.queue.schema,
   });
 
   const queueLogger = logger.child({ component: "pg-boss" });
@@ -33,6 +38,10 @@ module.exports = async function initQueue(config, logger) {
   });
 
   await pgBoss.start();
-  await pgBoss.createQueue(WIDGET_EVENTS_QUEUE);
+  await pgBoss.createQueue(WIDGET_EVENTS_QUEUE, {
+    retryLimit: config.queue.retryLimit,
+    retryDelay: config.queue.retryDelaySec,
+    retryBackoff: true,
+  });
   return pgBoss;
 };

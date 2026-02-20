@@ -85,6 +85,10 @@ async function main() {
 
   try {
     pgBoss = await initQueue(config, logger);
+    if (!pgBoss) {
+      workerLogger.warn("worker is disabled because queue is disabled");
+      return;
+    }
 
     await pgBoss.work(WIDGET_EVENTS_QUEUE, async (jobs) => {
       const workItems = Array.isArray(jobs) ? jobs : [jobs];
